@@ -42,3 +42,7 @@ The user reported that this version works great. They did not go through the tri
 
 - The number keys count everything by default.
 - Ctrl+Shift+Equals says the project and how much of the context is used.
+
+## Version 1.1.1
+
+Not yet tried in NVDA. The key for the project and context use is now Ctrl+Shift+Q, because the user wanted one that is easy to reach with the left hand. VS Code 1.151.1 and the Claude Code extension have no default shortcut on it.

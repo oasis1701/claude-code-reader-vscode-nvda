@@ -32,7 +32,7 @@ config.conf.spec[CONFIG_SECTION] = {"countEverything": "boolean(default=true)"}
 NUMBER_KEYS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 """The keys for message 1, the newest, to message 10."""
 SWITCH_KEY = "kb:control+shift+-"
-STATUS_KEY = "kb:control+shift+="
+STATUS_KEY = "kb:control+shift+q"
 
 # Translators: The category of this add-on's commands in the Input Gestures dialog.
 SCRIPT_CATEGORY = _("Claude Code Reader for VS Code")

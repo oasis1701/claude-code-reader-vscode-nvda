@@ -34,7 +34,7 @@ These settings and shortcuts are optional, but they make Claude Code easier to u
 ```
 
 - `claudeCode.newLook` turns on the look that this add-on was tested with.
-- `claudeCode.contextUsageThreshold` set to 0 shows how much of the context is used from the first reply. Ctrl+Shift+Equals needs this. Without it, the number appears only when more than half is used.
+- `claudeCode.contextUsageThreshold` set to 0 shows how much of the context is used from the first reply. Ctrl+Shift+Q needs this. Without it, the number appears only when more than half is used.
 - `chat.disableAIFeatures` turns off VS Code's built-in chat, which is easy to mistake for Claude Code. It also turns off GitHub Copilot, so leave it out if you use Copilot.
 - `claudeCode.showMessageTimestamps` set to false stops NVDA from reading the time before each message.
 - `workbench.secondarySideBar.defaultVisibility` keeps the empty side panel closed in new projects.

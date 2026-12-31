@@ -77,7 +77,7 @@ class KeyTests(unittest.TestCase):
             for name, value in vars(code.AppModule).items()
             if name.startswith("script_")
         }
-        expected = {"switchCounting": "kb:control+shift+-", "sayStatus": "kb:control+shift+="}
+        expected = {"switchCounting": "kb:control+shift+-", "sayStatus": "kb:control+shift+q"}
         for number, key in enumerate("1234567890", 1):
             expected[f"readMessage{number}"] = f"kb:control+{key}"
             expected[f"moveToMessage{number}"] = f"kb:control+shift+{key}"

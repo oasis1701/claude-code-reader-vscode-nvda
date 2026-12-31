@@ -83,7 +83,7 @@ These less common cases are new in this document (designer's choice).
 | Ctrl+1 to Ctrl+9, Ctrl+0 | Read message 1 to 10 without moving |
 | Ctrl+Shift+1 to Ctrl+Shift+9, Ctrl+Shift+0 | Move to message 1 to 10 |
 | Ctrl+Shift+Minus | Switch between text only and everything |
-| Ctrl+Shift+Equals | Say the project and how much of the context is used (added in version 1.1.0) |
+| Ctrl+Shift+Q | Say the project and how much of the context is used (added in version 1.1.0 as Ctrl+Shift+Equals) |
 
 Either Ctrl key works. The digits are the ones on the number row. The keys can be changed in NVDA's Input Gestures dialog, in a category named after the add-on (designer's choice).
 
