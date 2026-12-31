@@ -193,6 +193,7 @@ class Decider:
 
 
 focus = None
+foreground = types.SimpleNamespace(name="Chat - my project - Visual Studio Code")
 gestures = Decider()
 conf = Config(claudeCodeReader={"countEverything": False})
 messages = []
@@ -208,7 +209,7 @@ def install():
         sys.modules[name] = m
 
     log = types.SimpleNamespace(info=logged.append, exception=lambda *a, **k: None)
-    module("api", getFocusObject=lambda: focus)
+    module("api", getFocusObject=lambda: focus, getForegroundObject=lambda: foreground)
     module("controlTypes", Role=Role, OutputReason=OutputReason)
     module("textInfos", UNIT_LINE=UNIT_LINE, UNIT_PARAGRAPH=UNIT_PARAGRAPH)
     offsets = types.ModuleType("textInfos.offsets")

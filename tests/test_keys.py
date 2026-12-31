@@ -77,7 +77,7 @@ class KeyTests(unittest.TestCase):
             for name, value in vars(code.AppModule).items()
             if name.startswith("script_")
         }
-        expected = {"switchCounting": "kb:control+shift+-"}
+        expected = {"switchCounting": "kb:control+shift+-", "sayStatus": "kb:control+shift+="}
         for number, key in enumerate("1234567890", 1):
             expected[f"readMessage{number}"] = f"kb:control+{key}"
             expected[f"moveToMessage{number}"] = f"kb:control+shift+{key}"
@@ -170,6 +170,30 @@ class KeyTests(unittest.TestCase):
         self.press("readMessage1")
         self.assertEqual((_nvda.messages, _nvda.spoken), (["Claude panel not ready"], []))
 
+    def test_everything_is_the_default(self):
+        self.assertEqual(_nvda.conf.spec["claudeCodeReader"], {"countEverything": "boolean(default=true)"})
+
+    def addButton(self, text):
+        self.panel.lines.append([text])
+        self.panel.buttons.append((len(self.panel.lines) - 1, len(self.panel.lines)))
+
+    def test_status(self):
+        self.addButton("7% context used, see usage or compact")
+        self.press("sayStatus")
+        self.assertEqual(_nvda.messages, ["my project, 7% context used"])
+
+    def test_status_without_the_context_number(self):
+        self.addButton("Send")
+        self.press("sayStatus")
+        self.assertEqual(_nvda.messages, ["my project, context use not shown"])
+
+    def test_status_without_a_project(self):
+        self.addButton("7% context used, see usage or compact")
+        title, _nvda.foreground.name = _nvda.foreground.name, "Something else"
+        self.addCleanup(setattr, _nvda.foreground, "name", title)
+        self.press("sayStatus")
+        self.assertEqual(_nvda.messages, ["Project unknown, 7% context used"])
+
     def test_keys_go_to_vs_code_elsewhere(self):
         _nvda.focus.treeInterceptor = None
         self.press("readMessage1")
@@ -178,7 +202,8 @@ class KeyTests(unittest.TestCase):
         _nvda.focus.treeInterceptor = other
         self.press("moveToMessage1")
         self.press("switchCounting")
-        self.assertEqual(self.sent, 3)
+        self.press("sayStatus")
+        self.assertEqual(self.sent, 4)
         self.assertEqual(_nvda.messages + _nvda.spoken, [])
 
     def test_panel_that_is_still_loading(self):

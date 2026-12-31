@@ -26,7 +26,6 @@ The add-on is for the user first. They may share it with friends who use NVDA.
 
 - A key for the prompt box or the newest message. Ctrl+Shift+1 covers the newest message. To return to the prompt box, the user presses E and then Enter in browse mode, which is standard NVDA behavior.
 - Any change to NVDA+Space. The user decided to leave it alone.
-- A key that speaks context use.
 - A list of projects.
 - Project names before background replies.
 - Reading new replies automatically. The user has a separate Claude Code hook that does this, and a second reader would make every reply play twice.
@@ -65,8 +64,8 @@ There are two modes.
 
 | Mode | Counted |
 |------|---------|
-| Text only (the default) | Everything Claude wrote to the user, including one-line updates between tool steps and the thinking that the panel shows as normal text |
-| Everything | The same, plus tool steps and the folded "thinking" lines, as they appear in the panel |
+| Text only | Everything Claude wrote to the user, including one-line updates between tool steps and the thinking that the panel shows as normal text |
+| Everything (the default since version 1.1.0) | The same, plus tool steps and the folded "thinking" lines, as they appear in the panel |
 
 The user's own messages are never counted. Number 1 is always the newest, so numbers shift when a new message arrives. While Claude is working, number 1 is the latest text so far, or the latest step in the "everything" mode.
 
@@ -84,6 +83,7 @@ These less common cases are new in this document (designer's choice).
 | Ctrl+1 to Ctrl+9, Ctrl+0 | Read message 1 to 10 without moving |
 | Ctrl+Shift+1 to Ctrl+Shift+9, Ctrl+Shift+0 | Move to message 1 to 10 |
 | Ctrl+Shift+Minus | Switch between text only and everything |
+| Ctrl+Shift+Equals | Say the project and how much of the context is used (added in version 1.1.0) |
 
 Either Ctrl key works. The digits are the ones on the number row. The keys can be changed in NVDA's Input Gestures dialog, in a category named after the add-on (designer's choice).
 

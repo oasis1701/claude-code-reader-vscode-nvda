@@ -21,6 +21,7 @@ from virtualBuffers import VBufStorage_findMatch_word
 from .messages import nthMessage, outermost, stepName
 from .placeGuard import PlaceGuard
 from .speechText import plainText, withStepName
+from .status import contextPercent
 
 PROMPT_NAME = "Message input"
 CONVERSATION_NAME = "Claude Code session"
@@ -185,6 +186,12 @@ class ClaudeVBuf(ChromeVBuf):
 		return any(
 			item.textInfo.text.strip() == OLDER_MESSAGES_NAME for item in self._iterNodesByType("button")
 		)
+
+	def contextPercent(self) -> int | None:
+		"""How much of the context is used, or None if the panel doesn't show it."""
+		# The button is near the prompt box, so look from the end.
+		buttons = reversed(list(self._iterNodesByType("button")))
+		return contextPercent(item.textInfo.text for item in buttons)
 
 	def messageText(self, item, everything: bool) -> str:
 		"""The text of a message as it should be spoken. Raises LookupError if it is gone."""

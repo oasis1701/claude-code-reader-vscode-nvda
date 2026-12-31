@@ -20,16 +20,21 @@
 <tr><th>Key</th><th>Action</th></tr>
 <tr><td>Ctrl+1 to Ctrl+9, then Ctrl+0</td><td>Read message 1 to 10. You stay where you are.</td></tr>
 <tr><td>Ctrl+Shift+1 to Ctrl+Shift+9, then Ctrl+Shift+0</td><td>Move to message 1 to 10 and read its first line. Press Down Arrow to read on.</td></tr>
-<tr><td>Ctrl+Shift+Minus</td><td>Switch between "Text only" and "Everything".</td></tr>
+<tr><td>Ctrl+Shift+Minus</td><td>Switch between "Everything" and "Text only".</td></tr>
+<tr><td>Ctrl+Shift+Equals</td><td>Say the project and how much of the context is used, such as "my project, 42% context used".</td></tr>
 </table>
 <p>Message 1 is always the newest. The numbers move up by one each time a new message arrives.</p>
 <p>To stop reading, press Ctrl as usual.</p>
 <p>If you have more than one keyboard layout, Windows may use Ctrl+Shift+0 to switch between them. If that key does nothing, you can give the command another one.</p>
 
-<h2>Text only or everything</h2>
-<p>With "Text only", the numbers count what Claude writes to you, and the output of commands you run. Short progress notes count too. This is the setting you start with.</p>
-<p>With "Everything", they also count tool steps, such as a command Claude runs or a file it reads, the folded lines that say Claude was thinking, and notices from Claude Code. NVDA remembers your choice.</p>
+<h2>Everything or text only</h2>
+<p>With "Text only", the numbers count what Claude writes to you, and the output of commands you run. Short progress notes count too.</p>
+<p>With "Everything", which is the setting you start with, they also count tool steps, such as a command Claude runs or a file it reads, the folded lines that say Claude was thinking, and notices from Claude Code. NVDA remembers your choice.</p>
 <p>Your own messages are never counted.</p>
+
+<h2>The project and the context number</h2>
+<p>The project name comes from the title of the VS Code window. If you changed the "window.title" setting, NVDA may say another part of the title or "Project unknown".</p>
+<p>Claude Code normally shows how much of the context is used only when it is more than half. Until then NVDA says "context use not shown". To hear it from the first reply, set "claudeCode.contextUsageThreshold" to 0 in the VS Code settings. In a new conversation there is no number until Claude has replied.</p>
 
 <h2>Going back to the prompt box</h2>
 <p>In browse mode, press E until you reach the prompt box, then press Enter. You can then type.</p>

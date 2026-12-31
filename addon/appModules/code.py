@@ -22,15 +22,17 @@ from scriptHandler import script
 
 from ._claudeCodeReader.panel import LOG_NAME, PROMPT_NAME, ClaudeDocument, ClaudeVBuf, rootWindow
 from ._claudeCodeReader.speechText import splitForSpeech
+from ._claudeCodeReader.status import projectName
 
 addonHandler.initTranslation()
 
 CONFIG_SECTION = "claudeCodeReader"
-config.conf.spec[CONFIG_SECTION] = {"countEverything": "boolean(default=false)"}
+config.conf.spec[CONFIG_SECTION] = {"countEverything": "boolean(default=true)"}
 
 NUMBER_KEYS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 """The keys for message 1, the newest, to message 10."""
 SWITCH_KEY = "kb:control+shift+-"
+STATUS_KEY = "kb:control+shift+="
 
 # Translators: The category of this add-on's commands in the Input Gestures dialog.
 SCRIPT_CATEGORY = _("Claude Code Reader for VS Code")
@@ -201,3 +203,25 @@ class AppModule(BuiltinAppModule):
 		config.conf[CONFIG_SECTION]["countEverything"] = everything
 		# Translators: Spoken when message numbers count tool steps too, or only text from Claude.
 		ui.message(_("Everything") if everything else _("Text only"))
+
+	@script(
+		# Translators: Describes a command in the Input Gestures dialog.
+		description=_("Say the project and how much of the context is used"),
+		category=SCRIPT_CATEGORY,
+		gesture=STATUS_KEY,
+		speakOnDemand=True,
+	)
+	def script_sayStatus(self, gesture):
+		panel = _findPanel(gesture)
+		if not panel:
+			return
+		# Translators: Spoken in place of a project name when NVDA can't find it in the window title.
+		project = projectName(api.getForegroundObject().name) or _("Project unknown")
+		percent = panel.contextPercent()
+		if percent is None:
+			# Translators: Spoken after the project name when the Claude panel shows no percentage.
+			context = _("context use not shown")
+		else:
+			# Translators: Spoken after the project name.
+			context = _("{percent}% context used").format(percent=percent)
+		ui.message(f"{project}, {context}")
