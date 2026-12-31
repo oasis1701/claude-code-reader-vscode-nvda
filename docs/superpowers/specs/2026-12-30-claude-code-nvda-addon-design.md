@@ -65,8 +65,8 @@ There are two modes.
 
 | Mode | Counted |
 |------|---------|
-| Text only (the default) | Everything Claude wrote to the user, including one-line updates between tool steps |
-| Everything | Claude's text, tool steps and thinking, as they appear in the panel |
+| Text only (the default) | Everything Claude wrote to the user, including one-line updates between tool steps and the thinking that the panel shows as normal text |
+| Everything | The same, plus tool steps and the folded "thinking" lines, as they appear in the panel |
 
 The user's own messages are never counted. Number 1 is always the newest, so numbers shift when a new message arrives. While Claude is working, number 1 is the latest text so far, or the latest step in the "everything" mode.
 
@@ -114,7 +114,7 @@ For the position, the add-on prevents NVDA from moving when the prompt box gets 
 
 ## Technical findings
 
-These come from reading the source code. None has been tested in NVDA.
+These come from reading the source code, except where a live check is mentioned. None has been tested in NVDA.
 
 ### Position loss
 
@@ -128,14 +128,14 @@ Messages in the panel have `role="article"`, which NVDA can search for as the no
 
 | Name | Content |
 |------|---------|
-| `Claude` | Text from Claude |
+| `Claude` | Text from Claude, including progress notes that are stored as thinking but shown as normal text |
 | `Claude, <tool name>` | A tool step |
-| `Claude, thinking` | Thinking |
+| `Claude, thinking` | A folded line that says Claude was thinking |
 | `Command output` | The output of a command the user ran |
 | `Claude Code` | A notice from the extension |
 | `You`, `You, queued` | The user's messages |
 
-A message with both text and a tool call is named `Claude`. Subagent text seems to get the same name, so the label alone may not be enough to leave it out. The builder needs to check how it appears in NVDA's browse mode document. The conversation is a region named `Claude Code session`, which is absent before the first message. The prompt box is a text box named `Message input`.
+A message with both text and a tool call is named `Claude`. The code gives subagent text the same name. A look at the user's open panel through Windows accessibility on 2026-12-30 found no subagent text in the conversation, although that session had run a subagent. It also found no nested articles, and every tool step was an article of its own. The conversation is a region named `Claude Code session`, which is absent before the first message. The prompt box is a text box named `Message input`.
 
 ### Waiting requests
 
