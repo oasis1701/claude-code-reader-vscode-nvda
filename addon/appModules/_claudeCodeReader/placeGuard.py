@@ -50,10 +50,14 @@ class PlaceGuard:
 		"""
 		if not self._isWaiting:
 			return False
-		if self._returnedAt is None:
-			self._returnedAt = now
+		returnedAt = self._returnedAt
+		if returnedAt is None:
+			returnedAt = self._returnedAt = now
 		isExpected = isDocument or obj == self._focus
-		if not isExpected or now - self._returnedAt > KEEP_SECONDS:
+		if not self._isWaiting:
+			# Comparing objects takes time, and a key ended the guard meanwhile.
+			return False
+		if not isExpected or now - returnedAt > KEEP_SECONDS:
 			self.cancel()
 			return False
 		if not isDocument:
@@ -64,7 +68,7 @@ class PlaceGuard:
 		return True
 
 	def keyPressed(self) -> bool:
-		"""A key other than a modifier was pressed, in any program.
+		"""A key other than a modifier was pressed, in any program. May run on another thread.
 		Keys pressed while the user is away don't matter. After the return, the next focus change
 		is probably one the user asked for. A quick user can press a key before the control has
 		its focus back, and then that one focus change still has to be ignored.

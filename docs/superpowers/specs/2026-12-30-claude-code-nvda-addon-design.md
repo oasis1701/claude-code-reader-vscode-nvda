@@ -102,7 +102,7 @@ Either Ctrl key works. The digits are the ones on the number row. The keys can b
 - The IBMTTS driver seems to crash when it receives about 65,000 characters at once (davidacm/NVDA-IBMTTS-Driver issue 143). Long messages must be sent to NVDA in pieces well below that, split at line or sentence ends so that speech sounds continuous.
 - The add-on contains no personal paths, makes no network connections and does not read Claude's session files.
 - It is licensed under GPL version 2, like NVDA. The interface is in English, with the strings ready for translation (designer's choice).
-- The working name is "Claude Code Reader" (new in this document, designer's choice).
+- The name is "Claude Code Reader for VS Code", chosen by the user. The internal name is `claudeCodeReader`.
 
 ## Approaches
 

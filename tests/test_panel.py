@@ -78,7 +78,8 @@ class PanelTests(unittest.TestCase):
 
     def test_app_module_can_find_the_waiting_panel(self):
         self.leaveTo(201)
-        self.assertIs(self.panel.rootNVDAObject.appModule.waitingPanel(), self.panel)
+        panels = [panel() for panel in self.panel.rootNVDAObject.appModule.waitingPanels]
+        self.assertEqual(panels, [self.panel])
 
     def test_focus_without_a_window_counts_as_leaving(self):
         # NVDA raises no event for the new focus if this event fails, so it must cope.
@@ -125,12 +126,11 @@ class PanelTests(unittest.TestCase):
         self.leaveTo(201)
         self.assertEqual(_nvda.logged, ["Claude Code Reader: left in focus mode, place not kept"])
 
-    def test_returning_makes_this_the_waiting_panel_again(self):
-        # With two windows, the other panel may have been left later than this one.
+    def test_leaving_after_reload_plugins(self):
+        # NVDA then takes the app module away from objects it made before.
+        self.panel.rootNVDAObject.appModule = None
         self.leaveTo(201)
-        self.panel.rootNVDAObject.appModule.waitingPanel = None
-        self.focus("inner doc", Role.DOCUMENT)
-        self.assertIs(self.panel.rootNVDAObject.appModule.waitingPanel(), self.panel)
+        self.assertFalse(self.panel.guard.isWaiting)
 
     def test_nvda_still_sends_focus_events_while_loading(self):
         self.assertTrue(ClaudeVBuf.event_gainFocus.ignoreIsReady)

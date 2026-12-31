@@ -71,7 +71,14 @@ class TextInfo:
         return "".join(f for f in self.getTextWithFields() if isinstance(f, str))
 
     def _getControlFieldAttribs(self, docHandle, id):
-        return {"name": self.document.labels.get(self.start)}
+        if id not in self.document.labels or self.document.starts[id] != self.start:
+            raise LookupError
+        return {"name": self.document.labels[id]}
+
+    def _getOffsetsFromFieldIdentifier(self, docHandle, id):
+        if id not in self.document.starts:
+            raise LookupError
+        return self.document.starts[id], self.document.ends[id]
 
 
 class Obj:
@@ -80,7 +87,7 @@ class Obj:
     def __init__(self, id, role, window=1, description=None):
         self.id, self.role, self.windowHandle, self.description = id, role, window, description
         self.name = {"prompt": "Message input"}.get(id, "")
-        self.appModule = types.SimpleNamespace(waitingPanel=None)
+        self.appModule = types.SimpleNamespace(waitingPanels=())
 
     def __eq__(self, other):
         return isinstance(other, Obj) and self.id == other.id
@@ -102,7 +109,7 @@ class ChromeVBuf:
         self.disableAutoPassThrough = False
         self.selection = None
         self.lines = []
-        self.labels = {}
+        self.labels, self.starts, self.ends = {}, {}, {}
         self.articles = []
         self.buttons = []
         self.names = {"edit": ["Message input"], "region": []}
@@ -122,16 +129,22 @@ class ChromeVBuf:
     def _item(self, name):
         attribs = {"name": name}
         textInfo = types.SimpleNamespace(_getControlFieldAttribs=lambda docHandle, id: attribs)
-        return types.SimpleNamespace(textInfo=textInfo, vbufFieldIdentifier=(1, 1))
+        return types.SimpleNamespace(document=self, textInfo=textInfo, vbufFieldIdentifier=(1, 1))
 
     def _iterNodesByType(self, nodeType, direction="next", pos=None):
-        spans = {"article": self.articles, "button": self.buttons}.get(nodeType)
-        if spans is not None:
-            return (
-                types.SimpleNamespace(textInfo=TextInfo(self, *span), vbufFieldIdentifier=(1, 1))
-                for span in spans
-            )
+        if nodeType == "article":
+            return iter([self._textItem(id, self.starts[id], self.ends[id]) for id in self.articles])
+        if nodeType == "button":
+            return (self._textItem(None, *span) for span in self.buttons)
         return (self._item(n) for n in self.names[nodeType])
+
+    def _textItem(self, id, start, end):
+        return types.SimpleNamespace(
+            document=self, textInfo=TextInfo(self, start, end), vbufFieldIdentifier=(1, id)
+        )
+
+    def makeTextInfo(self, offsets):
+        return TextInfo(self, offsets.startOffset, offsets.endOffset)
 
     def _iterNodesByAttribs(self, attribs, direction="next", pos=None, nodeType=None):
         return (self._item(n) for n in self.names["region"])
@@ -146,6 +159,9 @@ class BuiltinAppModule:
         pass
 
     def chooseNVDAObjectOverlayClasses(self, obj, clsList):
+        pass
+
+    def terminate(self):
         pass
 
 
@@ -165,7 +181,19 @@ class Config(dict):
     spec = {}
 
 
+class Decider:
+    def __init__(self):
+        self.handlers = []
+
+    def register(self, handler):
+        self.handlers.append(handler)
+
+    def unregister(self, handler):
+        self.handlers.remove(handler)
+
+
 focus = None
+gestures = Decider()
 conf = Config(claudeCodeReader={"countEverything": False})
 messages = []
 lines = []
@@ -183,12 +211,15 @@ def install():
     module("api", getFocusObject=lambda: focus)
     module("controlTypes", Role=Role, OutputReason=OutputReason)
     module("textInfos", UNIT_LINE=UNIT_LINE, UNIT_PARAGRAPH=UNIT_PARAGRAPH)
+    offsets = types.ModuleType("textInfos.offsets")
+    offsets.Offsets = lambda start, end: types.SimpleNamespace(startOffset=start, endOffset=end)
+    sys.modules["textInfos.offsets"] = sys.modules["textInfos"].offsets = offsets
     module("browseMode", reportPassThrough=lambda document: messages.append("mode reported"))
     module("ui", message=messages.append)
     module("config", conf=conf)
     module("scriptHandler", script=script)
     module("addonHandler", initTranslation=lambda: setattr(builtins, "_", lambda text: text))
-    module("inputCore", decide_executeGesture=None)
+    module("inputCore", decide_executeGesture=gestures)
     module("nvdaBuiltin")
     module("nvdaBuiltin.appModules")
     module("nvdaBuiltin.appModules.code", AppModule=BuiltinAppModule, VSCodeDocument=VSCodeDocument)

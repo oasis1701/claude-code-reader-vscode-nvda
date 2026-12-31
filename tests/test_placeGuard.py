@@ -57,6 +57,19 @@ class PlaceGuardTests(unittest.TestCase):
         self.assertTrue(self.guard.shouldKeep("prompt", False, 10.09))
         self.assertFalse(self.guard.shouldKeep("prompt", False, 10.2))
 
+    def test_key_during_the_comparison_does_no_harm(self):
+        # Keys come from another thread, and comparing NVDA objects takes time.
+        guard = self.guard
+
+        class Slow:
+            def __eq__(self, other):
+                guard.keyPressed()
+                return True
+
+        self.left()
+        guard.shouldKeep("prompt", False, 10.0)
+        self.assertFalse(guard.shouldKeep(Slow(), False, 10.1))
+
     def test_keys_while_away_do_not_end_guard(self):
         self.left()
         self.guard.keyPressed()

@@ -37,12 +37,33 @@ class KeyTests(unittest.TestCase):
         self.sent = 0
 
     def fill(self, *messages):
-        self.panel.lines, self.panel.labels, self.panel.articles = [], {}, []
-        for label, lines in messages:
-            start = len(self.panel.lines)
-            self.panel.labels[start] = label
-            self.panel.lines += lines
-            self.panel.articles.append((start, len(self.panel.lines)))
+        panel = self.panel
+        panel.lines, panel.labels, panel.starts, panel.ends, panel.articles = [], {}, {}, {}, []
+        for id, (label, lines) in enumerate(messages):
+            panel.labels[id], panel.starts[id] = label, len(panel.lines)
+            panel.lines += lines
+            panel.ends[id] = len(panel.lines)
+            panel.articles.append(id)
+
+    def whenArticlesAreListed(self, change):
+        """Runs change once, right after NVDA listed the messages."""
+        find = self.panel._iterNodesByType
+
+        def findThenChange(nodeType, *args):
+            items = find(nodeType, *args)
+            if nodeType == "article":
+                self.panel._iterNodesByType = find
+                items = list(items)
+                change()
+            return iter(items)
+
+        self.panel._iterNodesByType = findThenChange
+
+    def insertLineAtTop(self):
+        self.panel.lines.insert(0, ["More text"])
+        for offsets in (self.panel.starts, self.panel.ends):
+            for id in offsets:
+                offsets[id] += 1
 
     def press(self, name):
         def send():
@@ -118,10 +139,36 @@ class KeyTests(unittest.TestCase):
         self.assertEqual(_nvda.spoken, ["Bash\nCopy response"])
 
     def test_nested_article_is_not_counted(self):
-        self.panel.articles.insert(2, (2, 3))
-        self.panel.labels[2] = "Claude"
+        self.panel.articles.insert(2, "nested")
+        self.panel.labels["nested"], self.panel.starts["nested"], self.panel.ends["nested"] = "Claude", 2, 3
         self.press("readMessage2")
         self.assertEqual(_nvda.spoken, ["First answer.\nSecond line."])
+
+    def test_newest_message_is_read_when_text_above_it_changes(self):
+        self.whenArticlesAreListed(self.insertLineAtTop)
+        self.press("readMessage1")
+        self.assertEqual(_nvda.spoken, ["Newest answer."])
+
+    def test_move_uses_the_current_position(self):
+        self.whenArticlesAreListed(self.insertLineAtTop)
+        self.press("moveToMessage1")
+        self.assertEqual(_nvda.lines, ["Newest answer."])
+
+    def test_search_starts_again_when_a_message_was_replaced(self):
+        def replace():
+            self.fill(("Claude", [["First answer."]]), ("Claude", [["Rewritten answer."]]))
+            for table in (self.panel.labels, self.panel.starts, self.panel.ends):
+                table["new"] = table.pop(1)
+            self.panel.articles = [0, "new"]
+
+        self.whenArticlesAreListed(replace)
+        self.press("readMessage1")
+        self.assertEqual(_nvda.spoken, ["Rewritten answer."])
+
+    def test_unreadable_message_is_not_skipped_silently(self):
+        del self.panel.labels[3]
+        self.press("readMessage1")
+        self.assertEqual((_nvda.messages, _nvda.spoken), (["Claude panel not ready"], []))
 
     def test_keys_go_to_vs_code_elsewhere(self):
         _nvda.focus.treeInterceptor = None

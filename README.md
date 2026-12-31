@@ -1,8 +1,16 @@
-# Claude Code Reader
+# Claude Code Reader for VS Code
 
-Claude Code Reader is an NVDA add-on for the Claude Code panel in Visual Studio Code. It keeps the browse mode position when the user switches windows, and reads or moves to any of the last 10 messages with one key. The [user guide](addon/doc/en/readme.html) lists the keys and settings.
+Claude Code Reader for VS Code is an NVDA add-on for the Claude Code panel in Visual Studio Code. It keeps the browse mode position when the user switches windows, and reads or moves to any of the last 10 messages with one key. The [user guide](addon/doc/en/readme.html) lists the keys and settings.
 
 It is a community project and is not made or supported by Anthropic, Microsoft or NV Access.
+
+## Install
+
+1. Open the [releases page](https://github.com/oasis1701/claude-code-reader-vscode-nvda/releases) and download the file that ends in `.nvda-addon`.
+2. Press Enter on the downloaded file and answer Yes when NVDA asks to install it.
+3. Let NVDA restart.
+
+You need NVDA 2026.1 or later, and the Claude Code extension for VS Code with its "New Look" setting turned on.
 
 ## Build and test
 

@@ -4,6 +4,7 @@
 
 """App module for Visual Studio Code. Adds to the one in NVDA and keeps what that one does."""
 
+import functools
 import weakref
 
 import addonHandler
@@ -32,7 +33,7 @@ NUMBER_KEYS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 SWITCH_KEY = "kb:control+shift+-"
 
 # Translators: The category of this add-on's commands in the Input Gestures dialog.
-SCRIPT_CATEGORY = _("Claude Code Reader")
+SCRIPT_CATEGORY = _("Claude Code Reader for VS Code")
 
 PASSING_ROLES = frozenset(
 	{
@@ -51,6 +52,24 @@ def _countsEverything() -> bool:
 	return config.conf[CONFIG_SECTION]["countEverything"]
 
 
+def _sayNotReady() -> None:
+	# Translators: Spoken when NVDA has not finished loading the Claude panel, or it is changing.
+	ui.message(_("Claude panel not ready"))
+
+
+def _saysWhenNotReady(function):
+	"""For scripts. If the message is gone or changes too fast, tells the user."""
+
+	@functools.wraps(function)
+	def wrapper(self, gesture):
+		try:
+			function(self, gesture)
+		except LookupError:
+			_sayNotReady()
+
+	return wrapper
+
+
 def _findPanel(gesture) -> ClaudeVBuf | None:
 	"""The Claude panel with the focus. Outside it, the key goes to VS Code and this returns None."""
 	focus = api.getFocusObject()
@@ -59,8 +78,7 @@ def _findPanel(gesture) -> ClaudeVBuf | None:
 		if document.isReady and document.isClaudePanel():
 			return document
 		if not document.isReady and focus.name == PROMPT_NAME:
-			# Translators: Spoken when NVDA has not finished loading the Claude panel.
-			ui.message(_("Claude panel not ready"))
+			_sayNotReady()
 			return None
 	gesture.send()
 	return None
@@ -82,6 +100,7 @@ def _findMessage(panel: ClaudeVBuf, number: int):
 
 
 def _makeReadScript(number: int, key: str):
+	@_saysWhenNotReady
 	def script_readMessage(self, gesture):
 		panel = _findPanel(gesture)
 		item = panel and _findMessage(panel, number)
@@ -105,6 +124,7 @@ def _makeReadScript(number: int, key: str):
 
 
 def _makeMoveScript(number: int, key: str):
+	@_saysWhenNotReady
 	def script_moveToMessage(self, gesture):
 		panel = _findPanel(gesture)
 		item = panel and _findMessage(panel, number)
@@ -122,8 +142,8 @@ def _makeMoveScript(number: int, key: str):
 
 
 class AppModule(BuiltinAppModule):
-	waitingPanel: "weakref.ref[ClaudeVBuf] | None" = None
-	"""The Claude panel that the user left in browse mode, if any."""
+	waitingPanels: "tuple[weakref.ref[ClaudeVBuf], ...]" = ()
+	"""The Claude panels that the user left in browse mode. Each VS Code window can have one."""
 
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
@@ -133,15 +153,15 @@ class AppModule(BuiltinAppModule):
 		inputCore.decide_executeGesture.unregister(self._onGesture)
 		super().terminate()
 
-	def _getWaitingPanel(self) -> ClaudeVBuf | None:
-		panel = self.waitingPanel and self.waitingPanel()
-		return panel if panel and panel.guard.isWaiting else None
+	def _getWaitingPanels(self) -> list[ClaudeVBuf]:
+		return [panel for ref in self.waitingPanels if (panel := ref()) and panel.guard.isWaiting]
 
 	def _onGesture(self, gesture) -> bool:
 		# This runs for every key in every program, so it only looks at attributes.
-		if not getattr(gesture, "isModifier", False) and (panel := self._getWaitingPanel()):
-			if panel.guard.keyPressed():
-				log.info(f"{LOG_NAME}: stopped keeping the place, a key was pressed")
+		if not getattr(gesture, "isModifier", False):
+			for panel in self._getWaitingPanels():
+				if panel.guard.keyPressed():
+					log.info(f"{LOG_NAME}: stopped keeping the place, a key was pressed")
 		return True
 
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
@@ -151,15 +171,14 @@ class AppModule(BuiltinAppModule):
 
 	def event_gainFocus(self, obj, nextHandler):
 		# If the focus settles elsewhere in the window, a later visit to the panel is not a return.
-		panel = self._getWaitingPanel()
-		if (
-			panel
-			and obj.treeInterceptor is not panel
-			and obj.role not in PASSING_ROLES
-			and rootWindow(obj) == rootWindow(panel.rootNVDAObject)
-		):
-			log.info(f"{LOG_NAME}: stopped keeping the place, focus settled on {obj.role!r} outside the panel")
-			panel.guard.cancel()
+		for panel in self._getWaitingPanels():
+			if (
+				obj.treeInterceptor is not panel
+				and obj.role not in PASSING_ROLES
+				and rootWindow(obj) == rootWindow(panel.rootNVDAObject)
+			):
+				log.info(f"{LOG_NAME}: stopped keeping the place, focus settled on {obj.role!r} outside the panel")
+				panel.guard.cancel()
 		nextHandler()
 
 	# NVDA collects scripts from the class body, so they are made here and not added later.

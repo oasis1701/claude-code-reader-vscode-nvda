@@ -26,3 +26,12 @@ Same versions as above.
 Changes that followed:
 
 - A key pressed before the prompt box has its focus back no longer ends the protection.
+
+## Version 1.0.0
+
+Not yet tried in NVDA. A code review after version 0.2.0 led to these changes:
+
+- Leaving the panel after NVDA's "Reload plugins" command no longer causes an error in the next program.
+- If the conversation changes during a search, the search starts again. Before, the wrong message could be read.
+- Each VS Code window protects its own place.
+- A key pressed while NVDA compares two controls no longer causes an error.

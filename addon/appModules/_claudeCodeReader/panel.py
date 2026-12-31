@@ -12,6 +12,7 @@ import browseMode
 import controlTypes
 import speech
 import textInfos
+import textInfos.offsets
 import winUser
 from logHandler import log
 from NVDAObjects.IAccessible.chromium import ChromeVBuf, Document
@@ -25,6 +26,8 @@ PROMPT_NAME = "Message input"
 CONVERSATION_NAME = "Claude Code session"
 OLDER_MESSAGES_NAME = "Show older messages"
 LOG_NAME = "Claude Code Reader"
+ATTEMPTS = 3
+"""How often to try again when the conversation changes during a search."""
 
 BUTTON_ROLES = frozenset({controlTypes.Role.BUTTON, controlTypes.Role.TOGGLEBUTTON})
 
@@ -35,13 +38,36 @@ def rootWindow(obj) -> int:
 	return winUser.getAncestor(handle, winUser.GA_ROOT) if handle else 0
 
 
+def refresh(item) -> bool:
+	"""Updates the position of a quick navigation item. Text above it may have changed since it
+	was found. Returns whether it moved. Raises LookupError if the item is gone.
+	"""
+	start, end = item.textInfo._getOffsetsFromFieldIdentifier(*item.vbufFieldIdentifier)
+	hasMoved = start != item.textInfo._startOffset
+	item.textInfo = item.document.makeTextInfo(textInfos.offsets.Offsets(start, end))
+	return hasMoved
+
+
+def readName(item) -> str:
+	"""The accessible name of a quick navigation item, or "" if it has none.
+	Raises LookupError if it can't be read, which is not the same as having no name.
+	"""
+	for _attempt in range(ATTEMPTS):
+		try:
+			attribs = item.textInfo._getControlFieldAttribs(*item.vbufFieldIdentifier)
+		except LookupError:
+			refresh(item)
+		else:
+			return attribs.get("name") or ""
+	raise LookupError
+
+
 def nodeName(item) -> str:
-	"""The accessible name of a quick navigation item, or "" if it has none or is gone."""
+	"""Like readName, but returns "" if the name can't be read."""
 	try:
-		attribs = item.textInfo._getControlFieldAttribs(*item.vbufFieldIdentifier)
+		return readName(item)
 	except LookupError:
 		return ""
-	return attribs.get("name") or ""
 
 
 class ClaudeVBuf(ChromeVBuf):
@@ -80,21 +106,33 @@ class ClaudeVBuf(ChromeVBuf):
 			inherited()
 		self.guard.cancel()
 		try:
-			if not self.leftWindow():
-				return
-			if not self.isReady or not self.isClaudePanel():
-				log.info(f"{LOG_NAME}: left a document that is not ready or not Claude's, place not kept")
-				return
+			self._startKeepingPlace()
 		except Exception:
 			# An error here would stop NVDA from handling the focus in the next program.
-			log.exception(f"{LOG_NAME}: could not check the panel")
+			self.guard.cancel()
+			log.exception(f"{LOG_NAME}: could not start keeping the place")
+
+	def _startKeepingPlace(self):
+		if not self.leftWindow():
 			return
-		self.guard.windowLeft(not self.passThrough, self._lastFocusObj)
-		if not self.guard.isWaiting:
+		if not self.isReady or not self.isClaudePanel():
+			log.info(f"{LOG_NAME}: left a document that is not ready or not Claude's, place not kept")
+			return
+		if self.passThrough:
 			log.info(f"{LOG_NAME}: left in focus mode, place not kept")
-		else:
-			log.info(f"{LOG_NAME}: left in browse mode, keeping the place")
-			self.rootNVDAObject.appModule.waitingPanel = weakref.ref(self)
+			return
+		appModule = self.rootNVDAObject.appModule
+		if not appModule:
+			# After "Reload plugins", NVDA takes the app module away from older objects.
+			log.info(f"{LOG_NAME}: the app module was reloaded, place not kept")
+			return
+		self.guard.windowLeft(True, self._lastFocusObj)
+		# The key handler reads this on another thread, so replace the tuple and don't change it.
+		stillWaiting = tuple(
+			ref for ref in appModule.waitingPanels if (panel := ref()) and panel is not self and panel.guard.isWaiting
+		)
+		appModule.waitingPanels = (*stillWaiting, weakref.ref(self))
+		log.info(f"{LOG_NAME}: left in browse mode, keeping the place")
 
 	def event_gainFocus(self, obj, nextHandler):
 		if not self._isKnownPanel and obj.role == controlTypes.Role.EDITABLETEXT:
@@ -105,8 +143,6 @@ class ClaudeVBuf(ChromeVBuf):
 		if not self.guard.shouldKeep(obj, isDocument, time.monotonic()):
 			log.info(f"{LOG_NAME}: stopped keeping the place, focus went to {obj.role!r}")
 			return super().event_gainFocus(obj, nextHandler)
-		# With two windows, the panel in the other one may have been left later than this one.
-		self.rootNVDAObject.appModule.waitingPanel = weakref.ref(self)
 		# Do what NVDA does when it ignores the focus on return to a document.
 		self._enteringFromOutside = False
 		self._postGainFocus(obj)
@@ -127,11 +163,22 @@ class ClaudeVBuf(ChromeVBuf):
 		super()._activatePosition(obj=obj, info=info)
 
 	def findMessage(self, number: int, everything: bool):
-		"""The quick navigation item of a message, or None. Number 1 is the newest."""
+		"""The quick navigation item of a message, or None. Number 1 is the newest.
+		Raises LookupError if the conversation changes too fast to tell.
+		"""
+		for _attempt in range(ATTEMPTS):
+			try:
+				return self._searchMessage(number, everything)
+			except LookupError:
+				# A message was replaced during the search. Skipping it would give the wrong one.
+				continue
+		raise LookupError
+
+	def _searchMessage(self, number: int, everything: bool):
 		articles = list(self._iterNodesByType("article"))
 		spans = [(article.textInfo._startOffset, article.textInfo._endOffset) for article in articles]
 		newestFirst = (articles[index] for index in reversed(outermost(spans)))
-		return nthMessage(newestFirst, number, everything, nodeName)
+		return nthMessage(newestFirst, number, everything, readName)
 
 	def hasOlderMessages(self) -> bool:
 		# NVDA stores no name for a button, because its name is its text.
@@ -140,8 +187,17 @@ class ClaudeVBuf(ChromeVBuf):
 		)
 
 	def messageText(self, item, everything: bool) -> str:
-		"""The text of a message as it should be spoken."""
-		step = stepName(nodeName(item))
+		"""The text of a message as it should be spoken. Raises LookupError if it is gone."""
+		refresh(item)
+		for _attempt in range(ATTEMPTS):
+			text = self._readMessage(item, everything)
+			if not refresh(item):
+				return text
+			# The message moved while it was read, so the text may be from the wrong place.
+		raise LookupError
+
+	def _readMessage(self, item, everything: bool) -> str:
+		step = stepName(readName(item))
 		text = self._itemText(item, BUTTON_ROLES, everything)
 		if step and not text:
 			text = self._itemText(item, frozenset(), everything)
@@ -169,7 +225,9 @@ class ClaudeVBuf(ChromeVBuf):
 	def moveToMessage(self, item) -> None:
 		"""Puts the browse mode cursor at the start of a message and reads the first line.
 		The item's own moveTo is not used, because it can move the real focus.
+		Raises LookupError if the message is gone.
 		"""
+		refresh(item)
 		if self.passThrough:
 			self.passThrough = False
 			self.disableAutoPassThrough = False
