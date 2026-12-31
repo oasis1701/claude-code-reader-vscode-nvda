@@ -1,8 +1,21 @@
 # Claude Code Reader for VS Code
 
-Claude Code Reader for VS Code is an NVDA add-on for the Claude Code panel in Visual Studio Code. It keeps the browse mode position when the user switches windows, and reads or moves to any of the last 10 messages with one key. Another key says the project and how much of the context is used. The [user guide](addon/doc/en/readme.html) lists the keys and settings.
+This NVDA add-on makes Claude Code easier to read and use in Visual Studio Code. It works in the Claude Code panel, both while you read in browse mode and while you type in the prompt box.
 
-It is a community project and is not made or supported by Anthropic, Microsoft or NV Access.
+- **Keeps your place.** Switch to another window while you are reading, and NVDA returns you to the same line, still in browse mode. If you were typing, you come back to the prompt box.
+- **Reads recent messages from where you are.** Ctrl+1 reads the newest message, Ctrl+2 the one before it, and so on up to Ctrl+0 for the tenth. You don't lose your place or leave the prompt box.
+- **Jumps to recent messages.** Ctrl+Shift+1 to Ctrl+Shift+0 move you to the same messages in browse mode. NVDA reads the first line, and you continue with Down Arrow.
+- **Lets you choose which messages count.** Ctrl+Shift+Minus switches between everything, which includes the tools Claude uses, and only the text Claude writes to you. NVDA remembers your choice.
+- **Says your project and context use.** Ctrl+Shift+D says something like "my project, 42% context used".
+- **Gets you back to typing.** In browse mode, press E to reach the prompt box and Enter to start typing. Without the add-on, Enter may do nothing there.
+- **Tells you when Claude needs you.** If Claude is waiting for permission or an answer when you come back in browse mode, NVDA is meant to say so after your line. This has not been confirmed in daily use yet.
+- **Handles long messages.** Long text goes to your voice in smaller pieces, because some voices can crash on very long text.
+- **Stays out of the way.** The keys do their normal job in the rest of VS Code. You can change them all in NVDA's Input Gestures dialog.
+- **Keeps your conversations private.** The add-on doesn't connect to the internet, and it doesn't open Claude's saved conversation files.
+
+The [user guide](addon/doc/en/readme.html) explains each feature. After you install the add-on, you can also open the guide from its Help in NVDA's Add-on Store.
+
+This is a community project. It is not made or supported by Anthropic, Microsoft or NV Access.
 
 ## Install
 
