@@ -56,7 +56,16 @@ Shift+Alt+Y opens a new Claude conversation without any setup. To add two more s
 
 ### Moving from message to message
 
-Claude's messages are articles to NVDA, and NVDA has commands for the next and previous article without keys. To give them keys, open any web page in browse mode, open Input Gestures from the Preferences menu of NVDA, and type "article" in the filter box. W and Shift+W work well if you don't use them to find spelling errors.
+Claude's messages are articles to NVDA. NVDA has commands that move to the next and previous article, but it gives them no keys, and this add-on doesn't set any either. You can choose your own.
+
+The author of this add-on uses W for the next article and Shift+W for the previous one. That is only an example. A key you assign replaces what it did before in browse mode, on web pages too. W and Shift+W normally move between spelling errors, so pick other keys if you use those.
+
+1. Open any web page and make sure NVDA is in browse mode.
+2. Press NVDA+N, then choose Preferences and Input Gestures.
+3. Type "article" in the filter box, then go to the list and open "Browse mode".
+4. Select the command for the next article, press Tab to reach the Add button and press Enter.
+5. Press the key you want. If a menu opens, choose the keyboard layout it is for.
+6. Do the same for the previous article, then press the OK button.
 
 ## Build and test
 

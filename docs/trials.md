@@ -29,16 +29,16 @@ Changes that followed:
 
 ## Version 1.0.0
 
-Not yet tried in NVDA. A code review after version 0.2.0 led to these changes:
+Not tried on its own. The user went from 0.2.0 to 1.1.0, which includes these changes. A code review after version 0.2.0 led to these changes:
 
 - Leaving the panel after NVDA's "Reload plugins" command no longer causes an error in the next program.
 - If the conversation changes during a search, the search starts again. Before, the wrong message could be read.
 - Each VS Code window protects its own place.
 - A key pressed while NVDA compares two controls no longer causes an error.
 
-## Version 1.1.0
+## Version 1.1.0 on 2026-12-30
 
-Not yet tried in NVDA. The project name was checked against the titles of two open VS Code windows. New in this version:
+The user reported that this version works great. They did not go through the trial list item by item, so Ctrl+Shift+0, a very long message with IBMTTS and a waiting permission request are still not confirmed. New in this version:
 
 - The number keys count everything by default.
 - Ctrl+Shift+Equals says the project and how much of the context is used.
