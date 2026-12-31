@@ -8,18 +8,25 @@ import time
 import weakref
 
 import api
+import browseMode
 import controlTypes
 import speech
+import textInfos
 import winUser
 from logHandler import log
 from NVDAObjects.IAccessible.chromium import ChromeVBuf, Document
 from virtualBuffers import VBufStorage_findMatch_word
 
+from .messages import nthMessage, outermost, stepName
 from .placeGuard import PlaceGuard
+from .speechText import plainText, withStepName
 
 PROMPT_NAME = "Message input"
 CONVERSATION_NAME = "Claude Code session"
+OLDER_MESSAGES_NAME = "Show older messages"
 LOG_NAME = "Claude Code Reader"
+
+BUTTON_ROLES = frozenset({controlTypes.Role.BUTTON, controlTypes.Role.TOGGLEBUTTON})
 
 
 def rootWindow(obj) -> int:
@@ -118,6 +125,60 @@ class ClaudeVBuf(ChromeVBuf):
 			if focusable.role == controlTypes.Role.EDITABLETEXT:
 				obj = focusable
 		super()._activatePosition(obj=obj, info=info)
+
+	def findMessage(self, number: int, everything: bool):
+		"""The quick navigation item of a message, or None. Number 1 is the newest."""
+		articles = list(self._iterNodesByType("article"))
+		spans = [(article.textInfo._startOffset, article.textInfo._endOffset) for article in articles]
+		newestFirst = (articles[index] for index in reversed(outermost(spans)))
+		return nthMessage(newestFirst, number, everything, nodeName)
+
+	def hasOlderMessages(self) -> bool:
+		# NVDA stores no name for a button, because its name is its text.
+		return any(
+			item.textInfo.text.strip() == OLDER_MESSAGES_NAME for item in self._iterNodesByType("button")
+		)
+
+	def messageText(self, item, everything: bool) -> str:
+		"""The text of a message as it should be spoken."""
+		step = stepName(nodeName(item))
+		text = self._itemText(item, BUTTON_ROLES, everything)
+		if step and not text:
+			text = self._itemText(item, frozenset(), everything)
+		return withStepName(step, text)
+
+	def _itemText(self, item, skipRoles: frozenset, everything: bool) -> str:
+		whole = item.textInfo
+		position = whole.copy()
+		position.collapse()
+		paragraphs = []
+		while position.compareEndPoints(whole, "startToEnd") < 0:
+			paragraph = position.copy()
+			paragraph.expand(textInfos.UNIT_PARAGRAPH)
+			if paragraph.compareEndPoints(position, "startToStart") < 0:
+				paragraph.setEndPoint(position, "startToStart")
+			if paragraph.compareEndPoints(whole, "endToEnd") > 0:
+				paragraph.setEndPoint(whole, "endToEnd")
+			if paragraph.compareEndPoints(position, "endToStart") <= 0:
+				break
+			paragraphs.append(plainText(paragraph.getTextWithFields(), skipRoles, everything))
+			position = paragraph.copy()
+			position.collapse(end=True)
+		return "\n".join(filter(None, paragraphs))
+
+	def moveToMessage(self, item) -> None:
+		"""Puts the browse mode cursor at the start of a message and reads the first line.
+		The item's own moveTo is not used, because it can move the real focus.
+		"""
+		if self.passThrough:
+			self.passThrough = False
+			self.disableAutoPassThrough = False
+			browseMode.reportPassThrough(self)
+		info = item.textInfo.copy()
+		info.collapse()
+		self.selection = info.copy()
+		info.expand(textInfos.UNIT_LINE)
+		speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 
 
 class ClaudeDocument(Document):

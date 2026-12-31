@@ -7,16 +7,32 @@
 import weakref
 
 import addonHandler
+import api
+import config
 import controlTypes
 import inputCore
+import speech
+import ui
 from logHandler import log
 from NVDAObjects.IAccessible.chromium import Document
 from nvdaBuiltin.appModules.code import AppModule as BuiltinAppModule
 from nvdaBuiltin.appModules.code import VSCodeDocument
+from scriptHandler import script
 
-from ._claudeCodeReader.panel import LOG_NAME, ClaudeDocument, ClaudeVBuf, rootWindow
+from ._claudeCodeReader.panel import LOG_NAME, PROMPT_NAME, ClaudeDocument, ClaudeVBuf, rootWindow
+from ._claudeCodeReader.speechText import splitForSpeech
 
 addonHandler.initTranslation()
+
+CONFIG_SECTION = "claudeCodeReader"
+config.conf.spec[CONFIG_SECTION] = {"countEverything": "boolean(default=false)"}
+
+NUMBER_KEYS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+"""The keys for message 1, the newest, to message 10."""
+SWITCH_KEY = "kb:control+shift+-"
+
+# Translators: The category of this add-on's commands in the Input Gestures dialog.
+SCRIPT_CATEGORY = _("Claude Code Reader")
 
 PASSING_ROLES = frozenset(
 	{
@@ -29,6 +45,80 @@ PASSING_ROLES = frozenset(
 	},
 )
 """The focus can touch these for a moment on its way back to the Claude panel."""
+
+
+def _countsEverything() -> bool:
+	return config.conf[CONFIG_SECTION]["countEverything"]
+
+
+def _findPanel(gesture) -> ClaudeVBuf | None:
+	"""The Claude panel with the focus. Outside it, the key goes to VS Code and this returns None."""
+	focus = api.getFocusObject()
+	document = focus.treeInterceptor
+	if isinstance(document, ClaudeVBuf):
+		if document.isReady and document.isClaudePanel():
+			return document
+		if not document.isReady and focus.name == PROMPT_NAME:
+			# Translators: Spoken when NVDA has not finished loading the Claude panel.
+			ui.message(_("Claude panel not ready"))
+			return None
+	gesture.send()
+	return None
+
+
+def _findMessage(panel: ClaudeVBuf, number: int):
+	"""Finds a message, or tells the user that there is none."""
+	item = panel.findMessage(number, _countsEverything())
+	if item:
+		return item
+	if panel.hasOlderMessages():
+		# Translators: Spoken when a message exists but the panel has not loaded it.
+		text = _("Message {number} is not loaded")
+	else:
+		# Translators: Spoken when the conversation has fewer messages than the number asked for.
+		text = _("No message {number}")
+	ui.message(text.format(number=number))
+	return None
+
+
+def _makeReadScript(number: int, key: str):
+	def script_readMessage(self, gesture):
+		panel = _findPanel(gesture)
+		item = panel and _findMessage(panel, number)
+		if not item:
+			return
+		pieces = splitForSpeech(panel.messageText(item, _countsEverything()))
+		if not pieces:
+			# Translators: Spoken when a message holds nothing to read, such as only an image.
+			ui.message(_("Message {number} has no text").format(number=number))
+		for piece in pieces:
+			speech.speakText(piece)
+
+	script_readMessage.__name__ = f"script_readMessage{number}"
+	return script(
+		# Translators: Describes a command in the Input Gestures dialog. Number 1 is the newest message.
+		description=_("Read Claude message {number}, counting from the newest").format(number=number),
+		category=SCRIPT_CATEGORY,
+		gesture=f"kb:control+{key}",
+		speakOnDemand=True,
+	)(script_readMessage)
+
+
+def _makeMoveScript(number: int, key: str):
+	def script_moveToMessage(self, gesture):
+		panel = _findPanel(gesture)
+		item = panel and _findMessage(panel, number)
+		if item:
+			panel.moveToMessage(item)
+
+	script_moveToMessage.__name__ = f"script_moveToMessage{number}"
+	return script(
+		# Translators: Describes a command in the Input Gestures dialog. Number 1 is the newest message.
+		description=_("Move to Claude message {number}, counting from the newest").format(number=number),
+		category=SCRIPT_CATEGORY,
+		gesture=f"kb:control+shift+{key}",
+		speakOnDemand=True,
+	)(script_moveToMessage)
 
 
 class AppModule(BuiltinAppModule):
@@ -71,3 +161,24 @@ class AppModule(BuiltinAppModule):
 			log.info(f"{LOG_NAME}: stopped keeping the place, focus settled on {obj.role!r} outside the panel")
 			panel.guard.cancel()
 		nextHandler()
+
+	# NVDA collects scripts from the class body, so they are made here and not added later.
+	for _number, _key in enumerate(NUMBER_KEYS, 1):
+		locals()[f"script_readMessage{_number}"] = _makeReadScript(_number, _key)
+		locals()[f"script_moveToMessage{_number}"] = _makeMoveScript(_number, _key)
+	del _number, _key
+
+	@script(
+		# Translators: Describes a command in the Input Gestures dialog.
+		description=_("Switch message numbers between text only and everything"),
+		category=SCRIPT_CATEGORY,
+		gesture=SWITCH_KEY,
+		speakOnDemand=True,
+	)
+	def script_switchCounting(self, gesture):
+		if not _findPanel(gesture):
+			return
+		everything = not _countsEverything()
+		config.conf[CONFIG_SECTION]["countEverything"] = everything
+		# Translators: Spoken when message numbers count tool steps too, or only text from Claude.
+		ui.message(_("Everything") if everything else _("Text only"))

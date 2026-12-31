@@ -5,6 +5,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-for folder in (ROOT, ROOT / "addon" / "appModules"):
+# The appModules folder comes last, because its code.py would hide Python's own code module.
+for folder in (ROOT, ROOT / "addon", ROOT / "addon" / "appModules"):
     if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
+        sys.path.append(str(folder))
