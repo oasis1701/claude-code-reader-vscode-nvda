@@ -14,49 +14,31 @@ You need NVDA 2026.1 or later, and the Claude Code extension for VS Code with it
 
 ## Tips for VS Code
 
-These settings and shortcuts are optional, but they make Claude Code easier to use with NVDA.
+A few VS Code settings make Claude Code easier to use with NVDA. You don't have to change them yourself, because Claude can do it for you. Open a Claude conversation in VS Code with Shift+Alt+Y and send it this message:
 
-### Settings
-
-1. In VS Code, press Ctrl+Shift+P, type "open user settings json" and press Enter.
-2. Add the lines you want between the outer braces. Put a comma between entries, and leave out a setting that is already there.
-3. Press Ctrl+S to save. Then press Ctrl+Shift+P, type "reload window" and press Enter.
-
-```json
-{
-    "claudeCode.newLook": true,
-    "claudeCode.contextUsageThreshold": 0,
-    "chat.disableAIFeatures": true,
-    "claudeCode.showMessageTimestamps": false,
-    "workbench.secondarySideBar.defaultVisibility": "hidden",
-    "editor.accessibilitySupport": "on"
-}
+```text
+Read the tips at https://github.com/oasis1701/claude-code-reader-vscode-nvda and set up the VS Code settings and shortcuts for me. I use NVDA. Tell me what you will change first, and keep the settings I already have.
 ```
 
-- `claudeCode.newLook` turns on the look that this add-on was tested with.
-- `claudeCode.contextUsageThreshold` set to 0 shows how much of the context is used from the first reply. Ctrl+Shift+D needs this. Without it, the number appears only when more than half is used.
-- `chat.disableAIFeatures` turns off VS Code's built-in chat, which is easy to mistake for Claude Code. It also turns off GitHub Copilot, so leave it out if you use Copilot.
-- `claudeCode.showMessageTimestamps` set to false stops NVDA from reading the time before each message.
-- `workbench.secondarySideBar.defaultVisibility` keeps the empty side panel closed in new projects.
-- `editor.accessibilitySupport` keeps VS Code's screen reader support on.
+You can also ask for only the ones you want. When Claude is done, press Ctrl+Shift+P, type "reload window" and press Enter.
 
-### Shortcuts
+### Settings Claude can change for you
 
-Shift+Alt+Y opens a new Claude conversation without any setup. To add two more shortcuts, press Ctrl+Shift+P, type "open keyboard shortcuts json" and press Enter. Then add these entries between the square brackets and save.
+- **Show the context number all the time.** Ctrl+Shift+D can then always tell you how much of the context is used. Normally the number appears only after half of it is used. The setting is `claudeCode.contextUsageThreshold`, set to 0.
+- **Turn off VS Code's own chat.** It is easy to mistake for Claude Code, and you could end up typing to the wrong assistant. This also turns off GitHub Copilot, so skip it if you use Copilot. The setting is `chat.disableAIFeatures`, set to true.
+- **Use the new look of Claude Code.** This add-on was tested with it. The setting is `claudeCode.newLook`, set to true.
+- **Hide the time on messages.** NVDA then doesn't read the time before each message. The setting is `claudeCode.showMessageTimestamps`, set to false.
+- **Keep the empty side panel closed.** You then have one less area to move through in a new project. The setting is `workbench.secondarySideBar.defaultVisibility`, set to "hidden".
+- **Keep screen reader support on.** VS Code then doesn't have to detect NVDA each time. The setting is `editor.accessibilitySupport`, set to "on".
 
-```json
-[
-    { "key": "shift+alt+s", "command": "claudeVSCodeSessionsList.focus" },
-    { "key": "alt+y", "command": "claude-vscode.focus" }
-]
-```
+### Shortcuts Claude can add for you
 
-- Shift+Alt+S goes to the list of past conversations.
-- Alt+Y goes to the prompt box from anywhere in VS Code. Without this entry it moves out of the panel when you are in the conversation.
+- **Shift+Alt+S for your past conversations.** It goes to the list of sessions, where you can open an earlier one. The command is `claudeVSCodeSessionsList.focus`.
+- **Alt+Y for the prompt box.** It then works from anywhere in VS Code. Without this change, it moves you out of the Claude panel if you are already there. The command is `claude-vscode.focus`.
 
 ### Moving from message to message
 
-Claude's messages are articles to NVDA. NVDA has commands that move to the next and previous article, but it gives them no keys, and this add-on doesn't set any either. You can choose your own.
+Claude's messages are articles to NVDA. NVDA has commands that move to the next and previous article, but it gives them no keys, and this add-on doesn't set any either. You can choose your own. You need to do this part yourself in NVDA.
 
 The author of this add-on uses W for the next article and Shift+W for the previous one. That is only an example. A key you assign replaces what it did before in browse mode, on web pages too. W and Shift+W normally move between spelling errors, so pick other keys if you use those.
 
