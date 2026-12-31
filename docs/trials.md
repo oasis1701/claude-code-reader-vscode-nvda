@@ -45,4 +45,8 @@ The user reported that this version works great. They did not go through the tri
 
 ## Version 1.1.1
 
-Not yet tried in NVDA. The key for the project and context use is now Ctrl+Shift+Q, because the user wanted one that is easy to reach with the left hand. VS Code 1.151.1 and the Claude Code extension have no default shortcut on it.
+Never published. The key for the project and context use was Ctrl+Shift+Q, because the user wanted one that is easy to reach with the left hand. It closed the VS Code window. VS Code's log shows that it shut down. The cause is not known, because a search of the shortcuts in VS Code 1.151.1 and the Claude Code extension found nothing on that key.
+
+## Version 1.1.2
+
+Not yet tried in NVDA. The key is now Ctrl+Shift+D. In VS Code it opens Run and Debug, so a press outside the panel does no harm. While a web document in VS Code is loading, the add-on's keys no longer go to VS Code.

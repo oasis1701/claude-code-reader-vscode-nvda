@@ -20,7 +20,7 @@ from nvdaBuiltin.appModules.code import AppModule as BuiltinAppModule
 from nvdaBuiltin.appModules.code import VSCodeDocument
 from scriptHandler import script
 
-from ._claudeCodeReader.panel import LOG_NAME, PROMPT_NAME, ClaudeDocument, ClaudeVBuf, rootWindow
+from ._claudeCodeReader.panel import LOG_NAME, ClaudeDocument, ClaudeVBuf, rootWindow
 from ._claudeCodeReader.speechText import splitForSpeech
 from ._claudeCodeReader.status import projectName
 
@@ -32,7 +32,10 @@ config.conf.spec[CONFIG_SECTION] = {"countEverything": "boolean(default=true)"}
 NUMBER_KEYS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 """The keys for message 1, the newest, to message 10."""
 SWITCH_KEY = "kb:control+shift+-"
-STATUS_KEY = "kb:control+shift+q"
+STATUS_KEY = "kb:control+shift+d"
+"""Outside the panel this opens Run and Debug, which does no harm. Don't use control+shift+q. It
+closed VS Code for a user, although VS Code lists no shortcut on it.
+"""
 
 # Translators: The category of this add-on's commands in the Input Gestures dialog.
 SCRIPT_CATEGORY = _("Claude Code Reader for VS Code")
@@ -77,11 +80,13 @@ def _findPanel(gesture) -> ClaudeVBuf | None:
 	focus = api.getFocusObject()
 	document = focus.treeInterceptor
 	if isinstance(document, ClaudeVBuf):
-		if document.isReady and document.isClaudePanel():
-			return document
-		if not document.isReady and focus.name == PROMPT_NAME:
+		if not document.isReady:
+			# It may be the Claude panel, so don't let VS Code act on the key.
 			_sayNotReady()
 			return None
+		if document.isClaudePanel():
+			return document
+	log.info(f"{LOG_NAME}: no Claude panel here, key goes to VS Code")
 	gesture.send()
 	return None
 

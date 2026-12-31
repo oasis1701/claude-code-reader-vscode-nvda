@@ -77,7 +77,7 @@ class KeyTests(unittest.TestCase):
             for name, value in vars(code.AppModule).items()
             if name.startswith("script_")
         }
-        expected = {"switchCounting": "kb:control+shift+-", "sayStatus": "kb:control+shift+q"}
+        expected = {"switchCounting": "kb:control+shift+-", "sayStatus": "kb:control+shift+d"}
         for number, key in enumerate("1234567890", 1):
             expected[f"readMessage{number}"] = f"kb:control+{key}"
             expected[f"moveToMessage{number}"] = f"kb:control+shift+{key}"
@@ -209,6 +209,14 @@ class KeyTests(unittest.TestCase):
     def test_panel_that_is_still_loading(self):
         self.panel.isReady = False
         self.press("readMessage1")
+        self.assertEqual((self.sent, _nvda.messages), (0, ["Claude panel not ready"]))
+
+    def test_loading_document_without_focus_in_the_prompt_box(self):
+        # After NVDA restarts, the focus can be on the document while it loads.
+        self.panel = _nvda.focus.treeInterceptor = ClaudeVBuf(Obj("doc", Role.DOCUMENT, 101))
+        self.panel.isReady = False
+        _nvda.focus.name = ""
+        self.press("sayStatus")
         self.assertEqual((self.sent, _nvda.messages), (0, ["Claude panel not ready"]))
 
     def test_nothing_is_sent_to_vs_code_from_the_panel(self):
