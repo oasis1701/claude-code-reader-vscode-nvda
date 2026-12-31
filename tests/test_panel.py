@@ -17,6 +17,7 @@ class PanelTests(unittest.TestCase):
 
     def setUp(self):
         _nvda.spoken.clear()
+        _nvda.logged.clear()
         self.panel = ClaudeVBuf(Obj("doc", Role.DOCUMENT, 101))
         self.focus("prompt", Role.EDITABLETEXT)
         self.panel.passThrough = False
@@ -50,12 +51,16 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(self.panel.handledByNVDA, ["inner doc", "prompt"])
 
     def test_other_web_documents_are_left_to_nvda(self):
+        self.panel = ClaudeVBuf(Obj("doc", Role.DOCUMENT, 101))
         self.panel.names = {"edit": ["Search"], "region": ["Results"]}
+        self.focus("search", Role.EDITABLETEXT)
         self.leaveTo(201)
-        self.comeBack()
-        self.assertEqual(self.panel.handledByNVDA, ["inner doc", "prompt"])
+        self.focus("inner doc", Role.DOCUMENT)
+        self.focus("search", Role.EDITABLETEXT)
+        self.assertEqual(self.panel.handledByNVDA, ["search", "inner doc", "search"])
 
     def test_conversation_without_prompt_box_is_a_claude_panel(self):
+        self.panel = ClaudeVBuf(Obj("doc", Role.DOCUMENT, 101))
         self.panel.names = {"edit": [], "region": ["Claude Code session"]}
         self.assertTrue(self.panel.isClaudePanel())
 
@@ -82,9 +87,50 @@ class PanelTests(unittest.TestCase):
         self.assertTrue(self.panel.guard.isWaiting)
 
     def test_problem_while_leaving_does_not_reach_nvda(self):
+        self.panel = ClaudeVBuf(Obj("doc", Role.DOCUMENT, 101))
         del self.panel.names
         self.leaveTo(201)
         self.assertFalse(self.panel.guard.isWaiting)
+
+    def test_panel_stays_known_while_its_content_changes(self):
+        # Names can't be read for a moment while Claude writes, because the text moves.
+        self.assertTrue(self.panel.isClaudePanel())
+        self.panel.names = {"edit": [None], "region": [None]}
+        self.leaveTo(201)
+        self.comeBack()
+        self.assertEqual(self.panel.handledByNVDA, [])
+
+    def test_first_focus_makes_the_panel_known(self):
+        self.panel.names = {"edit": [None], "region": [None]}
+        self.leaveTo(201)
+        self.assertTrue(self.panel.guard.isWaiting)
+
+    def test_enter_in_the_prompt_box_activates_the_box(self):
+        self.panel.currentFocusableNVDAObject = Obj("prompt", Role.EDITABLETEXT, 101)
+        self.panel._activatePosition()
+        self.assertEqual(self.panel.activated, "prompt")
+
+    def test_enter_elsewhere_is_left_to_nvda(self):
+        self.panel.currentFocusableNVDAObject = Obj("conversation", Role.DOCUMENT, 101)
+        self.panel._activatePosition()
+        self.assertEqual(self.panel.activated, "text at the cursor")
+
+    def test_enter_on_a_given_object_is_left_to_nvda(self):
+        self.panel.currentFocusableNVDAObject = Obj("prompt", Role.EDITABLETEXT, 101)
+        self.panel._activatePosition(Obj("link", Role.BUTTON, 101))
+        self.assertEqual(self.panel.activated, "link")
+
+    def test_leaving_without_protection_is_logged(self):
+        self.panel.passThrough = True
+        self.leaveTo(201)
+        self.assertEqual(_nvda.logged, ["Claude Code Reader: left in focus mode, place not kept"])
+
+    def test_returning_makes_this_the_waiting_panel_again(self):
+        # With two windows, the other panel may have been left later than this one.
+        self.leaveTo(201)
+        self.panel.rootNVDAObject.appModule.waitingPanel = None
+        self.focus("inner doc", Role.DOCUMENT)
+        self.assertIs(self.panel.rootNVDAObject.appModule.waitingPanel(), self.panel)
 
     def test_nvda_still_sends_focus_events_while_loading(self):
         self.assertTrue(ClaudeVBuf.event_gainFocus.ignoreIsReady)

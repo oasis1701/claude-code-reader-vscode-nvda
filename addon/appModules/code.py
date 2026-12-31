@@ -9,11 +9,12 @@ import weakref
 import addonHandler
 import controlTypes
 import inputCore
+from logHandler import log
 from NVDAObjects.IAccessible.chromium import Document
 from nvdaBuiltin.appModules.code import AppModule as BuiltinAppModule
 from nvdaBuiltin.appModules.code import VSCodeDocument
 
-from ._claudeCodeReader.panel import ClaudeDocument, ClaudeVBuf, rootWindow
+from ._claudeCodeReader.panel import LOG_NAME, ClaudeDocument, ClaudeVBuf, rootWindow
 
 addonHandler.initTranslation()
 
@@ -49,7 +50,8 @@ class AppModule(BuiltinAppModule):
 	def _onGesture(self, gesture) -> bool:
 		# This runs for every key in every program, so it only looks at attributes.
 		if not getattr(gesture, "isModifier", False) and (panel := self._getWaitingPanel()):
-			panel.guard.keyPressed()
+			if panel.guard.keyPressed():
+				log.info(f"{LOG_NAME}: stopped keeping the place, a key was pressed")
 		return True
 
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
@@ -66,5 +68,6 @@ class AppModule(BuiltinAppModule):
 			and obj.role not in PASSING_ROLES
 			and rootWindow(obj) == rootWindow(panel.rootNVDAObject)
 		):
+			log.info(f"{LOG_NAME}: stopped keeping the place, focus settled on {obj.role!r} outside the panel")
 			panel.guard.cancel()
 		nextHandler()

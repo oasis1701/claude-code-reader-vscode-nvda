@@ -54,13 +54,15 @@ class PlaceGuard:
 			return False
 		return True
 
-	def keyPressed(self) -> None:
+	def keyPressed(self) -> bool:
 		"""A key other than a modifier was pressed, in any program.
 		Keys pressed while the user is away don't matter. After the return, the next focus change
-		is probably one the user asked for.
+		is probably one the user asked for. Returns whether this ended the guard.
 		"""
-		if self._returnedAt is not None:
-			self.cancel()
+		if self._returnedAt is None:
+			return False
+		self.cancel()
+		return True
 
 	def requestNotice(self, description: str | None) -> str | None:
 		"""Returns the description if it says that Claude is waiting, once for each return."""

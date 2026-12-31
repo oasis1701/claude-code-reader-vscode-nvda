@@ -19,6 +19,7 @@ class Obj:
 
     def __init__(self, id, role, window=1, description=None):
         self.id, self.role, self.windowHandle, self.description = id, role, window, description
+        self.name = {"prompt": "Message input"}.get(id, "")
         self.appModule = types.SimpleNamespace(waitingPanel=None)
 
     def __eq__(self, other):
@@ -36,10 +37,15 @@ class ChromeVBuf:
         self._lastFocusObj = None
         self._enteringFromOutside = True
         self.handledByNVDA = []
+        self.activated = None
+        self.currentFocusableNVDAObject = root
         self.names = {"edit": ["Message input"], "region": []}
 
     def _postGainFocus(self, obj):
         pass
+
+    def _activatePosition(self, obj=None, info=None):
+        self.activated = obj.id if obj else "text at the cursor"
 
     def event_gainFocus(self, obj, nextHandler):
         self.handledByNVDA.append(obj.id)
@@ -65,6 +71,7 @@ class Document:
 
 focus = None
 spoken = []
+logged = []
 
 
 def install():
@@ -73,7 +80,7 @@ def install():
         m.__dict__.update(attribs)
         sys.modules[name] = m
 
-    log = types.SimpleNamespace(info=lambda *a, **k: None, exception=lambda *a, **k: None)
+    log = types.SimpleNamespace(info=logged.append, exception=lambda *a, **k: None)
     module("api", getFocusObject=lambda: focus)
     module("controlTypes", Role=Role)
     module("logHandler", log=log)

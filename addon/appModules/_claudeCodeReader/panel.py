@@ -19,6 +19,7 @@ from .placeGuard import PlaceGuard
 
 PROMPT_NAME = "Message input"
 CONVERSATION_NAME = "Claude Code session"
+LOG_NAME = "Claude Code Reader"
 
 
 def rootWindow(obj) -> int:
@@ -42,8 +43,16 @@ class ClaudeVBuf(ChromeVBuf):
 	def __init__(self, rootNVDAObject):
 		super().__init__(rootNVDAObject)
 		self.guard = PlaceGuard()
+		self._isKnownPanel = False
 
 	def isClaudePanel(self) -> bool:
+		"""Whether this document is a Claude conversation. A document that was one stays one,
+		and while Claude writes the names can't always be read.
+		"""
+		self._isKnownPanel = self._isKnownPanel or self._looksLikeClaudePanel()
+		return self._isKnownPanel
+
+	def _looksLikeClaudePanel(self) -> bool:
 		if any(nodeName(item) == PROMPT_NAME for item in self._iterNodesByType("edit")):
 			return True
 		regions = self._iterNodesByAttribs(
@@ -64,32 +73,51 @@ class ClaudeVBuf(ChromeVBuf):
 			inherited()
 		self.guard.cancel()
 		try:
-			if not self.leftWindow() or not self.isReady or not self.isClaudePanel():
+			if not self.leftWindow():
+				return
+			if not self.isReady or not self.isClaudePanel():
+				log.info(f"{LOG_NAME}: left a document that is not ready or not Claude's, place not kept")
 				return
 		except Exception:
 			# An error here would stop NVDA from handling the focus in the next program.
-			log.exception("Claude Code Reader: could not check the panel")
+			log.exception(f"{LOG_NAME}: could not check the panel")
 			return
 		self.guard.windowLeft(not self.passThrough, self._lastFocusObj)
-		if self.guard.isWaiting:
+		if not self.guard.isWaiting:
+			log.info(f"{LOG_NAME}: left in focus mode, place not kept")
+		else:
+			log.info(f"{LOG_NAME}: left in browse mode, keeping the place")
 			self.rootNVDAObject.appModule.waitingPanel = weakref.ref(self)
 
 	def event_gainFocus(self, obj, nextHandler):
+		if not self._isKnownPanel and obj.role == controlTypes.Role.EDITABLETEXT:
+			self._isKnownPanel = obj.name == PROMPT_NAME
 		if not self.guard.isWaiting or self.passThrough or not self.isReady:
 			return super().event_gainFocus(obj, nextHandler)
 		isDocument = obj.role == controlTypes.Role.DOCUMENT
 		if not self.guard.shouldKeep(obj, isDocument, time.monotonic()):
-			log.info(f"Claude Code Reader: stopped keeping the place, focus went to {obj.role!r}")
+			log.info(f"{LOG_NAME}: stopped keeping the place, focus went to {obj.role!r}")
 			return super().event_gainFocus(obj, nextHandler)
+		# With two windows, the panel in the other one may have been left later than this one.
+		self.rootNVDAObject.appModule.waitingPanel = weakref.ref(self)
 		# Do what NVDA does when it ignores the focus on return to a document.
 		self._enteringFromOutside = False
 		self._postGainFocus(obj)
-		log.info(f"Claude Code Reader: kept the place, ignored focus on {obj.role!r}")
+		log.info(f"{LOG_NAME}: kept the place, ignored focus on {obj.role!r}")
 		if not isDocument and (notice := self.guard.requestNotice(obj.description)):
 			speech.speakText(notice)
 
 	# NVDA's own method has this too. It lets NVDA handle the focus while the document loads.
 	event_gainFocus.ignoreIsReady = True
+
+	def _activatePosition(self, obj=None, info=None):
+		# With the cursor in the prompt box, NVDA activates the text inside the box, which does
+		# nothing. Activate the box, so that Enter turns on focus mode there.
+		if obj is None and info is None and self.isClaudePanel():
+			focusable = self.currentFocusableNVDAObject
+			if focusable.role == controlTypes.Role.EDITABLETEXT:
+				obj = focusable
+		super()._activatePosition(obj=obj, info=info)
 
 
 class ClaudeDocument(Document):

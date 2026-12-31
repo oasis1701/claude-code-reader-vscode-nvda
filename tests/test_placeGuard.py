@@ -45,7 +45,8 @@ class PlaceGuardTests(unittest.TestCase):
     def test_key_after_return_ends_guard(self):
         self.left()
         self.guard.shouldKeep("prompt", False, 10.0)
-        self.guard.keyPressed()
+        self.assertTrue(self.guard.keyPressed())
+        self.assertFalse(self.guard.keyPressed())
         self.assertFalse(self.guard.shouldKeep("prompt", False, 10.2))
 
     def test_keys_while_away_do_not_end_guard(self):
