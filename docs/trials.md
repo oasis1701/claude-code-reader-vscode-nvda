@@ -15,3 +15,14 @@ Changes that followed:
 - Enter in the prompt box activates the box.
 - A document that was once recognized as a Claude panel stays recognized. Reading the names can fail for a moment while Claude writes. This may be the cause of the one failure, but that is not confirmed.
 - Every way the guard can end is logged, so that a repeat can be explained.
+
+## Version 0.2.0 on 2026-12-30
+
+Same versions as above.
+
+- The user reported that the number keys and the return to the panel work well. They did not go through the trial list item by item, so Ctrl+Shift+0, a very long message with IBMTTS and a waiting permission request are not confirmed.
+- The NVDA log shows no errors. It shows one lost place at 22:56:01. A key was pressed 10 ms after the panel's document got the focus and before the prompt box did, and the add-on took the prompt box event for the user's own move.
+
+Changes that followed:
+
+- A key pressed before the prompt box has its focus back no longer ends the protection.

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claude Code Reader</title>
+</head>
+<body>
+<h1>Claude Code Reader</h1>
+<p>This NVDA add-on makes the Claude Code panel in Visual Studio Code easier to read. It keeps your place when you switch to another window and come back, and it reads or jumps to any of the last 10 messages with one key.</p>
+<p>It is a community add-on. It is not made or supported by Anthropic, Microsoft or NV Access.</p>
+
+<h2>Your place after switching windows</h2>
+<p>If you leave VS Code while you are reading Claude's reply in browse mode, NVDA returns you to the same line, still in browse mode. Without the add-on you would land in the prompt box in focus mode.</p>
+<p>If you were typing in the prompt box when you left, you stay in the prompt box.</p>
+<p>If Claude is waiting for your permission or an answer when you come back, NVDA tells you after it reads your line. Your place is not kept after you restart VS Code or NVDA.</p>
+
+<h2>Keys for messages</h2>
+<p>These keys work in the Claude panel, in browse mode and in focus mode. You can use either Ctrl key with the numbers above the letters. In the rest of VS Code the keys do what they normally do.</p>
+<table>
+<tr><th>Key</th><th>Action</th></tr>
+<tr><td>Ctrl+1 to Ctrl+9, then Ctrl+0</td><td>Read message 1 to 10. You stay where you are.</td></tr>
+<tr><td>Ctrl+Shift+1 to Ctrl+Shift+9, then Ctrl+Shift+0</td><td>Move to message 1 to 10 and read its first line. Press Down Arrow to read on.</td></tr>
+<tr><td>Ctrl+Shift+Minus</td><td>Switch between "Text only" and "Everything".</td></tr>
+</table>
+<p>Message 1 is always the newest. The numbers move up by one each time a new message arrives.</p>
+<p>To stop reading, press Ctrl as usual.</p>
+
+<h2>Text only or everything</h2>
+<p>With "Text only", the numbers count what Claude writes to you, and the output of commands you run. Short progress notes count too. This is the setting you start with.</p>
+<p>With "Everything", they also count tool steps, such as a command Claude runs or a file it reads. NVDA remembers your choice.</p>
+<p>Your own messages are never counted.</p>
+
+<h2>Going back to the prompt box</h2>
+<p>In browse mode, press E until you reach the prompt box, then press Enter. You can then type.</p>
+
+<h2>Messages NVDA can't reach</h2>
+<p>"No message 7" means that the conversation has fewer than 7 messages of the kind being counted. "Message 7 is not loaded" means that the panel is hiding older messages. To load them, find the button named "Show older messages" near the top of the conversation and press Enter on it.</p>
+
+<h2>Change the keys</h2>
+<ol>
+<li>Put the focus in VS Code.</li>
+<li>Press NVDA+N to open the NVDA menu, then choose Preferences and Input gestures.</li>
+<li>Find the category "Claude Code Reader".</li>
+</ol>
+
+<h2>Versions it was tested with</h2>
+<p>The add-on needs NVDA 2026.1 or later. It was tested with NVDA 2026.3.1, VS Code 1.151.1 and the Claude Code extension 2.1.358, with the extension's "New Look" setting turned on.</p>
+<p>The add-on finds messages by the labels that the Claude Code extension gives them. If an update of the extension changes those labels, the keys may stop working until the add-on is updated too.</p>
+</body>
+</html>

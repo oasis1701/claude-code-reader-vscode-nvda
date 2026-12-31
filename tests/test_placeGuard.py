@@ -49,6 +49,14 @@ class PlaceGuardTests(unittest.TestCase):
         self.assertFalse(self.guard.keyPressed())
         self.assertFalse(self.guard.shouldKeep("prompt", False, 10.2))
 
+    def test_key_before_the_prompt_box_gets_focus_keeps_place(self):
+        # Seen on 2026-12-30: a key came 10 ms after the document got the focus.
+        self.left()
+        self.assertTrue(self.guard.shouldKeep("doc", True, 10.0))
+        self.assertFalse(self.guard.keyPressed())
+        self.assertTrue(self.guard.shouldKeep("prompt", False, 10.09))
+        self.assertFalse(self.guard.shouldKeep("prompt", False, 10.2))
+
     def test_keys_while_away_do_not_end_guard(self):
         self.left()
         self.guard.keyPressed()

@@ -21,6 +21,8 @@ class PlaceGuard:
 		self._isWaiting = False
 		self._focus: object | None = None
 		self._returnedAt: float | None = None
+		self._isControlBack = False
+		self._isKeyPressed = False
 		self._noticeGiven = False
 
 	@property
@@ -39,6 +41,8 @@ class PlaceGuard:
 		self._isWaiting = False
 		self._focus = None
 		self._returnedAt = None
+		self._isControlBack = False
+		self._isKeyPressed = False
 
 	def shouldKeep(self, obj: object, isDocument: bool, now: float) -> bool:
 		"""Whether to ignore this focus event, so that the browse mode cursor stays in place.
@@ -52,14 +56,24 @@ class PlaceGuard:
 		if not isExpected or now - self._returnedAt > KEEP_SECONDS:
 			self.cancel()
 			return False
+		if not isDocument:
+			self._isControlBack = True
+			if self._isKeyPressed:
+				# This was the last focus change of the return. The next one belongs to the key.
+				self.cancel()
 		return True
 
 	def keyPressed(self) -> bool:
 		"""A key other than a modifier was pressed, in any program.
 		Keys pressed while the user is away don't matter. After the return, the next focus change
-		is probably one the user asked for. Returns whether this ended the guard.
+		is probably one the user asked for. A quick user can press a key before the control has
+		its focus back, and then that one focus change still has to be ignored.
+		Returns whether this ended the guard.
 		"""
 		if self._returnedAt is None:
+			return False
+		if not self._isControlBack:
+			self._isKeyPressed = True
 			return False
 		self.cancel()
 		return True

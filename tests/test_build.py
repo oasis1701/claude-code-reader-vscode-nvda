@@ -19,6 +19,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn("appModules/code.py", names)
         self.assertIn("appModules/_claudeCodeReader/placeGuard.py", names)
         self.assertIn("COPYING.txt", names)
+        self.assertIn("doc/en/readme.html", names)
         self.assertFalse([n for n in names if "__pycache__" in n or "\\" in n])
 
     def test_no_personal_paths(self):
